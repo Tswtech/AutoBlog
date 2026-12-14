@@ -25,6 +25,7 @@ const seen = JSON.parse(fs.existsSync(SEEN_FILE) ? fs.readFileSync(SEEN_FILE, 'u
 const seenLinks = new Set(seen.map((s) => s.link));
 const seenTitles = seen.map((s) => words(s.title));
 // Also remember our own published headlines so the same news from a new link is skipped.
+fs.mkdirSync(POSTS, { recursive: true }); // git doesn't keep empty folders
 const existingPosts = fs
   .readdirSync(POSTS)
   .filter((f) => f.endsWith('.json'))

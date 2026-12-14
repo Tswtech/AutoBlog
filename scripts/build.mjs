@@ -38,6 +38,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 
 // ---- load posts --------------------------------------------------------------------
 const POSTS_DIR = process.env.POSTS_DIR || path.join(ROOT, 'content/posts');
+fs.mkdirSync(POSTS_DIR, { recursive: true }); // git doesn't keep empty folders
 const posts = fs
   .readdirSync(POSTS_DIR)
   .filter((f) => f.endsWith('.json'))
