@@ -6,6 +6,7 @@
   "scripts": {
     "autopost": "node --no-deprecation scripts/autopost.mjs",
     "autopost:dry": "node --no-deprecation scripts/autopost.mjs --dry-run",
+    "photos": "node --no-deprecation scripts/autopost.mjs --backfill-images",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/build.mjs && node scripts/serve.mjs"
   },

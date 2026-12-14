@@ -41,7 +41,11 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npm run autopost
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: |
+          npm run autopost
+          # give any older articles without a photo one (only when a Pexels key is set)
+          if [ -n "$PEXELS_API_KEY" ]; then npm run photos || true; fi
 
       - name: Save new articles to the repository
         if: github.event_name != 'push'

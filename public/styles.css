@@ -195,3 +195,14 @@ a:hover h1, a:hover h3, h1 a:hover, h3 a:hover { text-decoration: underline; tex
   .grid .story:nth-child(n + 2) { border-top: 1px solid var(--rule) !important; padding-top: 1.25rem !important; }
   .prose { font-size: 1.125rem; }
 }
+
+/* ---------- photos ---------- */
+.pic { display: block; margin-bottom: .9rem; overflow: hidden; background: var(--paper-2); }
+.pic img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .5s cubic-bezier(.2, .7, .2, 1), filter .3s; filter: saturate(.92) contrast(1.02); }
+a.pic:hover img { transform: scale(1.025); filter: none; }
+.lead .pic { margin-bottom: 1.1rem; }
+.hero { margin: 1.75rem 0 0; }
+.hero .pic { margin: 0; }
+.hero figcaption { margin-top: .5rem; font: 500 .75rem/1.4 var(--sans); letter-spacing: .04em; color: var(--muted); }
+.hero figcaption a { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .15em; }
+@media (prefers-reduced-motion: reduce) { .pic img { transition: none; } a.pic:hover img { transform: none; } }

@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateJSON, availableProviders } from './lib/ai.mjs';
+import { findPhoto } from './lib/images.mjs';
 import { fetchFeeds, rankStories, gatherSources, normTitle, words } from './lib/sources.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -101,6 +102,7 @@ Reply with a JSON object with exactly these keys:
   "category": "exactly one of: ${config.categories.join(', ')}",
   "tags": ["3 to 6 short lowercase topic tags"],
   "key_points": ["3 short bullet sentences with the most important facts"],
+  "image_query": "2-4 word stock-photo search describing a generic scene that fits the story, with no brand names or people's names (e.g. 'smartphone screen closeup', 'server room lights', 'video game controller')",
   "body": "the article in markdown"
 }`;
 
@@ -133,7 +135,35 @@ async function writeArticle(sources) {
 }
 
 // ---- main ------------------------------------------------------------------------
+const usedPhotoIds = new Set(existingPosts.map((p) => p.image?.id).filter(Boolean));
+
+async function photoFor(post, imageQuery) {
+  const photo = await findPhoto({
+    queries: [imageQuery, post.tags.slice(0, 2).join(' '), `${post.category} technology`],
+    usedIds: usedPhotoIds,
+    log,
+  });
+  if (photo) usedPhotoIds.add(photo.id);
+  return photo;
+}
+
+// Gives older articles a photo, e.g. after you add a Pexels key later.
+async function backfillImages() {
+  if (!process.env.PEXELS_API_KEY) throw new Error('Set PEXELS_API_KEY to add photos.');
+  let n = 0;
+  for (const post of existingPosts.filter((p) => !p.image)) {
+    log(`→ ${post.title}`);
+    const image = await photoFor(post, post.imageQuery);
+    if (!image) continue;
+    post.image = image;
+    fs.writeFileSync(path.join(POSTS, `${post.slug}.json`), JSON.stringify(post, null, 2));
+    n++;
+  }
+  log(`\nAdded photos to ${n} article${n === 1 ? '' : 's'}.`);
+}
+
 async function main() {
+  if (process.argv.includes('--backfill-images')) return backfillImages();
   log(`\n${config.siteName}: looking for ${WANT} new stor${WANT === 1 ? 'y' : 'ies'}…`);
   if (!DRY && !availableProviders(config).length) {
     throw new Error(
@@ -194,7 +224,10 @@ async function main() {
       body,
       sources: sources.map(({ title, url, publisher }) => ({ title, url, publisher })),
       model,
+      imageQuery: String(data.image_query || '').trim(),
     };
+    const image = await photoFor(post, post.imageQuery);
+    if (image) post.image = image;
     fs.writeFileSync(path.join(POSTS, `${slug}.json`), JSON.stringify(post, null, 2));
     remember(cluster.items);
     published++;

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import { sized } from './lib/images.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'dist');
@@ -49,7 +50,16 @@ const postUrl = (p) => u(`/news/${p.slug}/`);
 const catUrl = (c) => u(`/category/${slugify(c)}/`);
 
 // ---- page shell ------------------------------------------------------------------------
-function layout({ title, description, canonical, body, head = '', active = '' }) {
+// Responsive photo: the browser downloads only the size it needs.
+function pic(p, { sizes, eager = false, link = true } = {}) {
+  if (!p.image) return '';
+  const im = p.image;
+  const srcset = [480, 800, 1200, 1600].map((w) => `${esc(sized(im.src, w, Math.round((w * 9) / 16)))} ${w}w`).join(', ');
+  const img = `<img src="${esc(sized(im.src, 1200, 675))}" srcset="${srcset}" sizes="${sizes}" width="1200" height="675" alt="${esc(im.alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${im.color ? ` style="background:${esc(im.color)}"` : ''}>`;
+  return link ? `<a class="pic" href="${postUrl(p)}" tabindex="-1" aria-hidden="true">${img}</a>` : `<div class="pic">${img}</div>`;
+}
+
+function layout({ title, description, canonical, body, head = '', active = '', image = null }) {
   const pageTitle = title ? `${title} · ${config.siteName}` : `${config.siteName} · ${config.tagline}`;
   const nav = config.categories
     .map((c) => `<a href="${catUrl(c)}"${active === c ? ' aria-current="page"' : ''}>${esc(c)}</a>`)
@@ -69,7 +79,7 @@ function layout({ title, description, canonical, body, head = '', active = '' })
 <meta property="og:title" content="${esc(title || config.siteName)}">
 <meta property="og:description" content="${esc(description || config.description)}">
 <meta property="og:url" content="${esc(canonical)}">
-<meta name="twitter:card" content="summary">
+${image ? `<meta property="og:image" content="${esc(sized(image.src, 1200, 630))}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 <link rel="icon" href="${u('/favicon.svg')}" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="${esc(config.siteName)}" href="${u('/feed.xml')}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,7 +115,7 @@ ${body}
       <a href="${u('/feed.xml')}">RSS feed</a>
     </nav>
   </div>
-  <p class="wrap footer-note">Stories are written with AI assistance from the reporting of the outlets credited on each article. © ${new Date().getUTCFullYear()} ${esc(config.siteName)}</p>
+  <p class="wrap footer-note">Stories are written with AI assistance from the reporting of the outlets credited on each article.${posts.some((p) => p.image?.provider === 'Pexels') ? ' Photos provided by <a href="https://www.pexels.com" rel="noopener">Pexels</a>.' : ''} © ${new Date().getUTCFullYear()} ${esc(config.siteName)}</p>
 </footer>
 </body>
 </html>`;
@@ -117,6 +127,7 @@ const meta = (p) =>
 const kicker = (p) => `<a class="kicker" href="${catUrl(p.category)}">${esc(p.category)}</a>`;
 
 const card = (p, size = '') => `<article class="story ${size}">
+  ${size === 'text' ? '' : pic(p, { sizes: '(max-width: 600px) 100vw, (max-width: 900px) 50vw, 380px' })}
   ${kicker(p)}
   <h3><a href="${postUrl(p)}">${esc(p.title)}</a></h3>
   ${size === 'compact' ? '' : `<p class="dek">${esc(p.description)}</p>`}
@@ -151,13 +162,14 @@ for (let page = 1; page <= frontPages; page++) {
     const more = rest.slice(3);
     body = `<section class="wrap front">
   <article class="lead">
+    ${pic(lead, { sizes: '(max-width: 900px) 100vw, 700px', eager: true })}
     ${kicker(lead)}
     <h1><a href="${postUrl(lead)}">${esc(lead.title)}</a></h1>
     <p class="dek">${esc(lead.description)}</p>
     ${lead.keyPoints?.length ? `<ul class="points">${lead.keyPoints.map((k) => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
     ${meta(lead)}
   </article>
-  ${side.length ? `<div class="side">${side.map((p) => card(p)).join('')}</div>` : ''}
+  ${side.length ? `<div class="side">${side.map((p) => card(p, 'text')).join('')}</div>` : ''}
 </section>
 ${more.length ? `<section class="wrap"><h2 class="rule-head"><span>More news</span></h2><div class="grid">${more.map((p) => card(p)).join('')}</div></section>` : ''}
 ${pager(page, frontPages, pageUrl)}`;
@@ -200,6 +212,7 @@ for (const p of posts) {
     mainEntityOfPage: canonical,
     author: { '@type': 'Organization', name: `${config.siteName} Staff` },
     publisher: { '@type': 'Organization', name: config.siteName },
+    ...(p.image ? { image: [sized(p.image.src, 1200, 675)] } : {}),
   };
   const body = `<article class="article">
   <header class="article-head">
@@ -208,6 +221,7 @@ for (const p of posts) {
     <p class="dek">${esc(p.description)}</p>
     <p class="meta"><span>By ${esc(config.siteName)} Staff</span><time datetime="${esc(p.date)}">${esc(fmtDate(p.date))}</time><span>${p.readingMinutes} min read</span></p>
   </header>
+  ${p.image ? `<figure class="hero">${pic(p, { sizes: '(max-width: 760px) 100vw, 720px', eager: true, link: false })}<figcaption>Photo: <a href="${esc(p.image.creditUrl)}" rel="noopener" target="_blank">${esc(p.image.credit)}</a> / <a href="${esc(p.image.pageUrl)}" rel="noopener" target="_blank">${esc(p.image.provider)}</a></figcaption></figure>` : ''}
   ${p.keyPoints?.length ? `<aside class="brief"><h2>The short version</h2><ul>${p.keyPoints.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></aside>` : ''}
   <div class="prose">${marked.parse(p.body)}</div>
   ${p.tags?.length ? `<p class="tags">${p.tags.map((t) => `<span>#${esc(t)}</span>`).join('')}</p>` : ''}
@@ -224,6 +238,7 @@ ${related.length + fill.length ? `<section class="wrap"><h2 class="rule-head"><s
     canonical,
     body,
     active: p.category,
+    image: p.image,
     head: `<meta property="og:type" content="article">\n<meta property="article:published_time" content="${esc(p.date)}">\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n`,
   }));
 }

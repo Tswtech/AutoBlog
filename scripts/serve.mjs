@@ -12,4 +12,4 @@ http.createServer((req, res) => {
   if (!fs.existsSync(p)) { res.writeHead(404, { 'Content-Type': TYPES['.html'] }); return res.end(fs.readFileSync(path.join(DIST, '404.html'))); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
   fs.createReadStream(p).pipe(res);
-}).listen(4321, () => console.log('Preview: http://localhost:4321'));
+}).listen(+process.env.PORT || 4321, () => console.log(`Preview: http://localhost:${process.env.PORT || 4321}`));
