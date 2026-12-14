@@ -1,0 +1,73 @@
+# The autopilot. GitHub runs this for free on a timer:
+# write new articles → save them → rebuild the site → publish to GitHub Pages.
+name: Autopost and publish
+
+on:
+  schedule:
+    # Every 4 hours (times are UTC). Change "*/4" to "*/6" for fewer posts, "*/3" for more.
+    - cron: "17 */4 * * *"
+  workflow_dispatch: # adds a "Run workflow" button so you can post right now
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: autopost
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Write new articles
+        if: github.event_name != 'push'
+        continue-on-error: true # if the AI is busy, still rebuild and try again next run
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run autopost
+
+      - name: Save new articles to the repository
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "autoblog-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content
+          if git diff --cached --quiet; then
+            echo "No new articles this run."
+          else
+            git commit -m "New articles $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build the website
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

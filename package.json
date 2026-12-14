@@ -1,0 +1,19 @@
+{
+  "name": "autoblog",
+  "private": true,
+  "type": "module",
+  "description": "A self-running news blog: finds stories, writes original articles with a free AI, and publishes itself.",
+  "scripts": {
+    "autopost": "node --no-deprecation scripts/autopost.mjs",
+    "autopost:dry": "node --no-deprecation scripts/autopost.mjs --dry-run",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs && node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "marked": "^18.4.1",
+    "rss-parser": "^3.13.0"
+  }
+}

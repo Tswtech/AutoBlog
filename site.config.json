@@ -1,0 +1,47 @@
+{
+  "siteName": "The Signal Desk",
+  "tagline": "Technology news, explained without the noise.",
+  "description": "Daily technology news: AI, gadgets, apps, startups and the internet, written clearly and sourced openly.",
+  "language": "en",
+  "niche": "technology news: artificial intelligence, gadgets, apps, software, startups, big tech companies, cybersecurity and the internet",
+  "audience": "curious everyday readers who want to understand tech news quickly, without jargon",
+
+  "categories": ["AI", "Gadgets", "Apps", "Business", "Security", "Science", "Gaming"],
+
+  "postsPerRun": 1,
+  "articleWords": { "min": 600, "max": 950 },
+  "maxStoryAgeHours": 36,
+
+  "feeds": [
+    "https://techcrunch.com/feed/",
+    "https://www.theverge.com/rss/index.xml",
+    "https://feeds.arstechnica.com/arstechnica/index",
+    "https://www.engadget.com/rss.xml",
+    "https://www.wired.com/feed/rss",
+    "https://www.zdnet.com/news/rss.xml",
+    "https://9to5mac.com/feed/",
+    "https://www.androidauthority.com/feed/"
+  ],
+
+  "ai": {
+    "providers": [
+      {
+        "name": "groq",
+        "baseUrl": "https://api.groq.com/openai/v1",
+        "keyEnv": "GROQ_API_KEY",
+        "models": ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]
+      },
+      {
+        "name": "gemini",
+        "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "keyEnv": "GEMINI_API_KEY",
+        "models": ["gemini-2.5-flash", "gemini-2.0-flash"]
+      }
+    ]
+  },
+
+  "customDomain": "",
+  "contactEmail": "",
+  "adsenseClient": "",
+  "postsPerPage": 12
+}
